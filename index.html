@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAM — نرم‌افزار مسیردهی CNC</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">⌬</div>
+      <div>کَم‌ساز<br><small>STEP ← جی‌کد ماشین · سه‌محور</small></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip-badge" id="partBadge">قطعه‌ای انتخاب نشده</span>
+    <span class="chip-badge">آفلاین · فارسی</span>
+  </div>
+
+  <div class="mobile-steps" id="mobileSteps"></div>
+
+  <div class="main">
+    <nav class="rail">
+      <ul class="stepper" id="stepper"></ul>
+    </nav>
+
+    <section class="stage">
+      <div class="stage-inner">
+
+        <!-- 1) UPLOAD -->
+        <div class="screen" data-screen="0">
+          <div class="card">
+            <div class="panel-head"><span class="num">۱</span><h2>آپلود فایل قطعه</h2></div>
+            <p class="sub">فایل STEP قطعه را بکش و اینجا رها کن، یا انتخاب کن.</p>
+            <div class="dropzone" id="dropzone">
+              <div class="ico">⬆️</div>
+              <h3>فایل را اینجا رها کن</h3>
+              <p>یا برای انتخاب کلیک کن</p>
+              <div class="formats">فرمت‌ها: STEP (.step, .stp) — خروجی: .tap برای Siemens 802C</div>
+            </div>
+            <input type="file" id="fileInput" accept=".step,.stp,.tap" class="hidden">
+            <div id="uploadInfo" class="hidden" style="margin-top:16px"></div>
+          </div>
+
+          <div class="card hidden" id="demoCard">
+            <div class="panel-head"><span class="num">◆</span><h2>یا یک قطعه‌ی نمایشی را امتحان کن</h2></div>
+            <p class="sub">دو برنامه‌ی واقعی کارگاه، فقط برای دیدن خط مسیر ابزار.</p>
+            <div id="demoList" class="chips"></div>
+          </div>
+
+          <div class="btn-row">
+            <div class="spacer"></div>
+            <button class="btn primary lg" id="toAnalyze" disabled>تحلیل قطعه ←</button>
+          </div>
+        </div>
+
+        <!-- 2) ANALYZE -->
+        <div class="screen hidden" data-screen="1">
+          <div class="card">
+            <div class="panel-head"><span class="num">۲</span><h2>تحلیل قطعه</h2></div>
+            <p class="sub" id="analyzeSub">—</p>
+            <div class="statgrid" id="analyzeStats"></div>
+            <div id="planList"></div>
+            <div class="banner info" style="margin-top:16px">
+              <span class="ico">ℹ️</span>
+              <div>همه‌ی اندازه‌ها از خود فایل حساب شده‌اند. جنس، گیره و شعاع نوک ابزار حدس زده نمی‌شوند؛ پرسیده می‌شوند.</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" data-back>→ بازگشت</button>
+            <div class="spacer"></div>
+            <button class="btn lg" id="toNext" data-next="2">ادامه به سؤال‌ها ←</button>
+            <button class="btn primary lg hidden" id="toFilm">▶ فیلم تراش</button>
+          </div>
+        </div>
+
+        <!-- 3) QUESTIONS -->
+        <div class="screen hidden" data-screen="2">
+          <div class="card">
+            <div class="panel-head"><span class="num">۳</span><h2>تنظیمات کار</h2></div>
+            <p class="sub">پیش‌فرض‌ها از تنظیمات آمده؛ هر چیزی را می‌توانی عوض کنی.</p>
+
+            <div class="grid2">
+              <div class="field">
+                <label>صفر قطعه</label>
+                <div class="chips" id="zeroChips">
+                  <div class="chip sel" data-v="center">مرکز، Z۰ روی سطح بالا</div>
+                  <div class="chip" data-v="corner">گوشه‌ی چپ-پایین</div>
+                </div>
+              </div>
+              <div class="field">
+                <label>جنس ماده <span class="req">*</span></label>
+                <select class="control" id="material">
+                  <option value="">— انتخاب کن —</option>
+                  <option value="alu">آلومینیوم</option>
+                  <option value="steel">فولاد ساختمانی</option>
+                  <option value="stainless">استیل</option>
+                  <option value="brass">برنج</option>
+                  <option value="plastic">پلاستیک / دلرین</option>
+                  <option value="wood">چوب / MDF</option>
+                </select>
+                <div class="hint" id="matHint">پیش‌فرض فید و دور از جنس می‌آید.</div>
+              </div>
+            </div>
+
+            <div id="sampleRows">
+            <div class="grid2" id="toolRow">
+              <div class="field">
+                <label>ابزار <span class="req">*</span></label>
+                <select class="control" id="tool"></select>
+              </div>
+              <div class="field">
+                <label>شعاع نوک ابزار (mm) <span class="req">*</span></label>
+                <input class="control" id="tipRadius" type="number" step="0.1" min="0" placeholder="مثلاً ۰ برای فرز تخت">
+                <div class="hint">هیچ‌وقت حدس زده نمی‌شود — خودت وارد کن.</div>
+              </div>
+            </div>
+
+            <div class="grid2">
+              <div class="field">
+                <label>دور اسپیندل (S)</label>
+                <input class="control" id="rpm" type="number" step="100">
+              </div>
+              <div class="field">
+                <label id="feedLabel">فید برش (mm/min)</label>
+                <input class="control" id="feed" type="number" step="10">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>ترتیب عملیات</label>
+              <div class="chips" id="orderChips">
+                <div class="chip sel" data-v="rough_first">خشن‌کاری اول</div>
+                <div class="chip sel" data-v="holes_last">سوراخ‌ها آخر</div>
+                <div class="chip" data-v="finish_pass">پاس پرداخت</div>
+              </div>
+            </div>
+            </div>
+          </div>
+          <div id="planRows" class="hidden">
+            <div class="card" style="margin-top:16px">
+              <h2>ابزار هر مرحله</h2>
+              <p class="sub">خودکار از شکل قطعه انتخاب شد. قطر و گام عمق پیشنهادی است؛ با ابزار واقعی خودت عوضش کن.</p>
+              <div id="planOps"></div>
+            </div>
+            <div class="card" id="cutCard">
+              <h2>دور و پیشروی</h2>
+              <p class="sub">برای فیلم لازم نیست، برای خروجی لازم است. از جدول سازنده‌ی ابزار بردار؛ اینجا چیزی حدس زده نمی‌شود. دور بر دقیقه، پیشروی میلی‌متر بر دقیقه.</p>
+              <div id="cutRows"></div>
+            </div>
+            <div class="banner info" id="planNote" style="margin-top:14px"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" data-back>→ بازگشت</button>
+            <div class="spacer"></div>
+            <button class="btn primary lg" id="toSim" disabled>شبیه‌سازی ←</button>
+          </div>
+        </div>
+
+        <!-- 4) SIMULATE -->
+        <div class="screen hidden" data-screen="3">
+          <div class="card">
+            <div class="panel-head"><span class="num">۴</span><h2>فیلم تراش</h2></div>
+            <p class="sub">بکش تا بچرخد، با اسکرول زوم کن، با Shift و کشیدن جابه‌جا کن.</p>
+            <div class="viewer" id="viewer">
+              <canvas id="c"></canvas>
+              <canvas id="g" class="hidden"></canvas>
+
+              <div class="v-top">
+                <span class="v-title" id="vTitle">—</span>
+                <span class="spacer"></span>
+                <button class="vbtn film-only hidden" id="vAuto" title="دوربین دنبال ابزار برود">دوربین خودکار</button>
+                <button class="vbtn film-only hidden" id="vCut" title="داخل قطعه را نشان بده">برش مقطع</button>
+                <button class="vbtn" data-view="iso" title="نمای ایزومتریک">ایزو</button>
+                <button class="vbtn" data-view="top" title="نمای بالا">بالا</button>
+                <button class="vbtn" data-view="front" title="نمای جلو">جلو</button>
+                <button class="vbtn" id="vFit" title="جا دادن در کادر">⤢ تنظیم</button>
+              </div>
+
+              <div class="v-left">
+                <button class="vbtn" id="zin" title="بزرگ‌نمایی">＋</button>
+                <button class="vbtn" id="zout" title="کوچک‌نمایی">－</button>
+                <button class="vbtn" id="home" title="بازنشانی نما">⌂</button>
+              </div>
+
+              <div class="v-right" id="vInfo"></div>
+
+              <div class="v-legend" id="vLegend">
+                <div class="film-only hidden"><i class="dot" style="background:#faa333"></i> همین مرحله</div>
+                <div class="film-only hidden"><i class="dot" style="background:#bdc3cc"></i> قبلاً تراشیده</div>
+                <div class="film-only hidden"><i class="dot" style="background:#457dc2"></i> برش مقطع</div>
+                <div class="path-only"><i style="background:var(--cut)"></i> براده‌برداری</div>
+                <div class="path-only"><i style="background:var(--plunge)"></i> فرورفتن</div>
+                <div class="path-only"><i style="background:var(--rapid)"></i> حرکت سریع</div>
+                <div class="path-only"><i class="dot" style="background:var(--tool)"></i> ابزار</div>
+              </div>
+
+              <div class="v-bottom" id="vTransport">
+                <button class="play" id="play">▶</button>
+                <button class="vbtn" id="stepb" title="قبلی">⏮</button>
+                <button class="vbtn" id="stepf" title="بعدی">⏭</button>
+                <button class="vbtn path-only" id="lift" title="پرش به بلندشدن بعدی">⤴</button>
+                <span class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" dir="ltr" aria-label="زمان فیلم"><span id="marks" class="film-only hidden"></span></span>
+                <span class="v-pos" id="pos">—</span>
+                <span class="v-sp">سرعت</span>
+                <input type="range" id="speed" class="spd" dir="ltr" aria-label="سرعت فیلم" min="1" max="400" value="80">
+                <label class="v-sp path-only"><input type="checkbox" id="full"> کل مسیر</label>
+              </div>
+
+              <div class="v-hint hidden" id="vHint"></div>
+            </div>
+            <div class="banner ok" id="simCheck" style="margin-top:14px"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" id="simBack">→ بازگشت</button>
+            <div class="spacer"></div>
+            <button class="btn primary lg" id="toConfirm" data-next="4">تأیید ←</button>
+          </div>
+        </div>
+
+        <!-- 5) CONFIRM -->
+        <div class="screen hidden" data-screen="4">
+          <div class="card">
+            <div class="panel-head"><span class="num">۵</span><h2>تأیید نهایی</h2></div>
+            <p class="sub">خلاصه‌ی کار را ببین. خروجی تا تأیید تو «تأییدنشده» می‌ماند.</p>
+            <div id="confirmSummary"></div>
+            <div class="banner warn" style="margin-top:14px">
+              <span class="ico">⚠️</span>
+              <div>با تأیید، مسئولیت صحت صفر قطعه، گیره و ابزار با توست. قبل از اجرا روی دستگاه، فایل را یک‌بار بازبینی کن.</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" data-back>→ بازگشت</button>
+            <div class="spacer"></div>
+            <button class="btn primary lg" id="approve">✓ تأیید و تولید خروجی</button>
+          </div>
+        </div>
+
+        <!-- 6) OUTPUT -->
+        <div class="screen hidden" data-screen="5">
+          <div class="card">
+            <div class="panel-head"><span class="num">۶</span><h2>خروجی ماشین</h2></div>
+            <div class="banner ok" style="margin-bottom:14px">
+              <span class="ico">✓</span><div>تأیید شد. <b id="outName">—</b> آماده‌ی دانلود است.</div>
+            </div>
+            <div class="btn-row" style="margin:0 0 14px">
+              <button class="btn primary" id="download">⬇ دانلود .tap</button>
+              <button class="btn ghost" id="restart">قطعه‌ی جدید</button>
+            </div>
+            <div id="progList" class="hidden"></div>
+            <pre class="code" id="outCode">—</pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+</div>
+<script src="step.js"></script>
+<script src="cam.js"></script>
+<script src="features.js"></script>
+<script src="prism.js"></script>
+<script src="plan.js"></script>
+<script src="paths.js"></script>
+<script src="stock.js"></script>
+<script src="job.js"></script>
+<script src="film.js"></script>
+<script src="planui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

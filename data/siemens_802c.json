@@ -1,0 +1,77 @@
+{
+  "id": "siemens_802c",
+  "name": "Siemens 802C",
+  "controller": "sinumerik_802c",
+  "file": {
+    "extension": ".tap",
+    "program_start": "%_N_{name}_MPF",
+    "name_max_len": 8,
+    "name_allow_space": false,
+    "line_ending": "\r\n",
+    "trailing_blank_line": true
+  },
+  "numbering": {
+    "prefix": "N",
+    "start": 1,
+    "step": 1,
+    "on_every_line": true
+  },
+  "number_format": {
+    "decimals": 3,
+    "strip_trailing_zeros": true,
+    "strip_leading_zero": true,
+    "keep_dot_for_integer": true,
+    "zero_as": "0",
+    "decimal_sep": "."
+  },
+  "feed_number_format": {
+    "decimals": 3,
+    "strip_trailing_zeros": true,
+    "strip_leading_zero": true,
+    "keep_dot_for_integer": false,
+    "zero_as": "0",
+    "decimal_sep": "."
+  },
+  "comment": {
+    "prefix": ";"
+  },
+  "motion": {
+    "rapid": "G0",
+    "feed": "G1",
+    "arcs": "linearize",
+    "emit_ij": false,
+    "modal_axes": true,
+    "modal_motion": true,
+    "modal_feed": true,
+    "axis_order": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "feed_word": "F"
+  },
+  "heights": {
+    "safe_z": 50.0,
+    "cut_start_z": 2.0
+  },
+  "zero": {
+    "xy": "center",
+    "z": "top"
+  },
+  "setup_template": [
+    "{tool_comment}",
+    "G0G54G90G17",
+    "G64",
+    "S{rpm}M3",
+    "M8",
+    "G0Z{safe_z}"
+  ],
+  "tool_comment_template": ";TOOL D{diameter} L=?",
+  "footer_template": [
+    "G0Z{safe_z}",
+    "M9",
+    "M5",
+    "M30"
+  ],
+  "per_tool_file": true
+}

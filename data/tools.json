@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "note": "Editable tool library. User can add/remove. Units: mm. tip_radius is the real corner radius and is never guessed; it must be entered. type: endmill_flat | endmill_bull | ballnose | drill | chamfer | engraver.",
+  "tools": [
+    {
+      "id": "T1",
+      "name": "Flat endmill D10",
+      "type": "endmill_flat",
+      "diameter": 10.0,
+      "flutes": 2,
+      "tip_radius": 0.0,
+      "length": null
+    },
+    {
+      "id": "T2",
+      "name": "Flat endmill D6",
+      "type": "endmill_flat",
+      "diameter": 6.0,
+      "flutes": 2,
+      "tip_radius": 0.0,
+      "length": null
+    },
+    {
+      "id": "T3",
+      "name": "Bull endmill D10 r1",
+      "type": "endmill_bull",
+      "diameter": 10.0,
+      "flutes": 2,
+      "tip_radius": 1.0,
+      "length": null
+    },
+    {
+      "id": "T4",
+      "name": "Drill D8",
+      "type": "drill",
+      "diameter": 8.0,
+      "flutes": 2,
+      "tip_radius": 0.0,
+      "point_angle": 118.0,
+      "length": null
+    }
+  ]
+}
